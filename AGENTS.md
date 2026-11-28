@@ -29,16 +29,227 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- UI never calls AI directly: pages use `src/services` interfaces (ConversationService, AssessmentService); mock implementations live there so ElevenLabs/FastAPI adapters can be swapped in without touching pages.
-- Learning-session state lives in `src/lib/session-context.tsx` (localStorage), pure helpers in `src/lib/session.ts` — keeps progression logic testable.
-- Live voice with Pip: browser hook `src/hooks/use-live-voice.ts` ↔ `/api/live` relay (`src/lib/live-relay.server.ts`, dispatched in `src/server.ts`, dev via `live-vite-plugin.ts`); Pip's persona is built server-side from topic/attempt query params — keeps the AI key and prompt on the server.
-- Companion roster lives in `src/data/characters.ts` (topic → character); the teach page passes `character` to `/api/live` and the relay builds that character's persona server-side — one registry drives sprites, greetings and voice personas.
-- Character voice IDs live in the companion registry and are selected by the server relay at session startup; never accept browser-supplied voice overrides — keeps character identity consistent for each call.
-- Overworld availability is owned by the pure `stageStates` helper in `src/lib/session.ts`: all stages are accessible, while PASS_SCORE only marks completion — tested in src/test/session.test.ts.
-- `/` is a title/intro screen leading to the full-screen overworld map at `/map` (`src/components/tb/QuestBoard.tsx`); `/topics` permanently redirects to `/map`. Stage pins are % coordinates over `src/assets/overworld-map.webp` — move them if the map art changes.
-- EncounterScene is presentation-only; teaching dialogue, voice and assessment remain owned by the teach route so scenery changes cannot alter session logic.
-- Training stages and checkpoints live in src/data/training.ts; src/lib/training.ts owns pure validation while the learn route holds temporary, topic-keyed progress to keep training separate from scored teaching attempts.
-- TrainingAnimation owns presentation-only SVG demonstrations selected by each training step; CSS controls looping and reduced motion so animation cannot change checkpoint progression.
-- Shell's fullScreen mode is opt-in for training; viewport sizing and overlay field notes keep lesson controls on screen without changing other pages.
-- Overworld walking uses the pure `nextStop` helper in src/lib/session.ts; the adventurer can never step onto a locked stage.
-- The /map camera pans the oversized map to keep the adventurer centred, clamped to map edges, so no stage is ever off-screen on narrow or wide screens.
+# TeachBack contributor and agent guide
+
+This file is the shared operating guide for human contributors and coding agents.
+Read it before changing the project. Prefer small, focused changes that preserve
+the architecture below. If a user request conflicts with this guide, follow the
+user request unless doing so would expose secrets, rewrite published history, or
+break a Lovable-managed boundary.
+
+## Product overview
+
+TeachBack is a voice-first learning game built around the Feynman technique. A
+learner studies a topic, teaches it to an AI-controlled fantasy companion, sees
+their knowledge gaps, reviews those gaps, and teaches the topic again.
+
+The primary journey is:
+
+1. `/` — title and introduction.
+2. `/map` — full-screen overworld with six topic stages.
+3. `/learn/$topic` — training stages and checkpoints.
+4. `/teach/$topic?attempt=1` — first teaching encounter.
+5. `/report/$topic?attempt=1` — assessment and gap report.
+6. `/review/$topic` — targeted review.
+7. `/teach/$topic?attempt=2` — rematch.
+8. `/report/$topic?attempt=2` — second assessment.
+9. `/progress/$topic` — comparison and completion.
+
+`/topics` is retained only as a permanent redirect to `/map`.
+
+## Stack and commands
+
+- TanStack Start and TanStack Router
+- React 19 and TypeScript
+- Tailwind CSS 4
+- Vitest and Testing Library
+- Vite/Nitro, with a custom WebSocket plugin for local voice development
+- Lovable AI Gateway for live voice and transcript assessment
+
+Use the package scripts rather than inventing alternate commands:
+
+```sh
+npm install
+npm run dev
+npm test
+npm run lint
+npm run build
+```
+
+Run focused tests while iterating, then run the relevant full checks before
+handoff. Do not report tests as passing if dependencies were unavailable or a
+command was not actually run.
+
+## Source map
+
+| Area | Location | Responsibility |
+| --- | --- | --- |
+| Routes | `src/routes/` | Page composition and route-level workflow state |
+| Topic content | `src/data/topics.ts` | Topic IDs, titles, difficulty and map order |
+| Companion registry | `src/data/characters.ts` | Topic ownership, persona, greeting and server-selected voice |
+| Lessons/training | `src/data/lessons.ts`, `src/data/training.ts` | Learning content and checkpoint definitions |
+| Demo content | `src/data/demo.ts` | Scripted Newton flow and fallback reports |
+| Service boundary | `src/services/` | Conversation and assessment interfaces/adapters |
+| Session state | `src/lib/session-context.tsx` | Browser persistence in localStorage |
+| Pure progression | `src/lib/session.ts`, `src/lib/training.ts` | Testable progression and validation rules |
+| Voice client | `src/hooks/use-live-voice.ts` | Microphone, WebRTC, playback and live-event lifecycle |
+| Voice server | `src/lib/live-relay.server.ts` | Gateway relay, persona, voice and server-side credentials |
+| Assessment server | `src/lib/assess.functions.ts` | Structured AI transcript assessment |
+| Server entry | `src/server.ts` | `/api/live` dispatch and SSR error normalization |
+| Dev voice relay | `live-vite-plugin.ts` | Local WebSocket upgrade handling |
+| TeachBack UI | `src/components/tb/` | Product-specific presentation components |
+| Shared UI | `src/components/ui/` | Reusable primitives; avoid needless generated-style churn |
+| Theme/layout | `src/styles.css` | Pixel-art design system, responsive layouts and animation |
+| Tests | `src/test/` | Routing, session, training, microphone and voice invariants |
+
+`src/routeTree.gen.ts` is generated by TanStack Router. Never edit it by hand.
+
+## Architectural invariants
+
+### AI and service boundaries
+
+- UI pages never call a model provider directly. Pages use the
+  `ConversationService` and `AssessmentService` interfaces in `src/services`.
+- Model calls and provider credentials stay on the server.
+- Keep all model calls on Lovable's gateway unless the project owner explicitly
+  changes that architecture.
+- Never expose `LOVABLE_API_KEY`, provider keys, system prompts, or privileged
+  gateway headers to browser code.
+- Assessment must degrade safely to a user-visible fallback when AI is
+  unavailable.
+
+### Session and progression
+
+- Learning-session state lives in `src/lib/session-context.tsx` and persists to
+  `teachback.session.v1` in localStorage.
+- Pure mutations and progression decisions belong in `src/lib/session.ts` so
+  they can be unit tested without rendering React.
+- Training progress is intentionally temporary and route-local. Do not mix
+  checkpoint state into scored teaching attempts without a product decision.
+- `stageStates` owns overworld availability. Every stage is accessible;
+  `PASS_SCORE` marks completion but does not gate later stages.
+- `nextStop` owns one-step overworld movement and must never move onto a locked
+  stage or outside the stage list.
+
+### Voice and companion identity
+
+- The voice path is:
+  `use-live-voice.ts` ↔ `/api/live` ↔ `live-relay.server.ts` ↔ Lovable gateway.
+- The teach route may send `topic`, `attempt`, and `character` to `/api/live`.
+  Treat all query parameters as untrusted input and sanitize them server-side.
+- The server resolves the character from `src/data/characters.ts`, constructs
+  the persona, and selects the character's voice.
+- Never accept a browser-supplied voice ID or prompt override. One registry must
+  drive sprites, greetings, personality and voice identity.
+- Preserve microphone cleanup, call shutdown, heartbeat timeouts, same-origin
+  WebSocket validation, payload limits and backpressure checks.
+- `EncounterScene` is presentation-only. The teach route owns transcript,
+  conversation, assessment, timer and voice state.
+
+### Content and presentation
+
+- Training definitions live in `src/data/training.ts`; pure answer validation
+  lives in `src/lib/training.ts`; the learn route owns temporary UI state.
+- `TrainingAnimation` is presentation-only. Animation state must not determine
+  whether a checkpoint passes.
+- `/map` stage pins are percentage coordinates over
+  `src/assets/overworld-map.webp`. Re-check every pin and camera edge if the map
+  art or aspect ratio changes.
+- The map camera keeps the adventurer visible and clamps panning to image edges.
+- `Shell` full-screen mode is opt-in for training. Avoid changes that alter all
+  routes to fix a training-only layout issue.
+- Respect `prefers-reduced-motion` when adding animation.
+- Preserve keyboard access, visible focus, semantic labels, live regions and
+  mobile layouts when changing interactive UI.
+
+## Current content maturity
+
+Newton's Laws is the reference-quality path with bespoke training, animations,
+scripts, reports, review gaps and progress comparisons. The other map topics
+have valid training foundations and distinct companion personas, but some lesson
+and fallback content is generic.
+
+Important: `REPORT_1`, `REPORT_2`, `GAPS`, and `IMPROVED_PAIRS` in
+`src/data/demo.ts` are Newton-specific. Do not silently show them as factual
+results for another topic. If extending multi-topic support, make fallback and
+review data topic-aware and add tests for every supported topic.
+
+## How to make common changes
+
+### Add or change a topic
+
+1. Update `src/data/topics.ts`.
+2. Assign it to a companion in `src/data/characters.ts`.
+3. Add training content in `src/data/training.ts`.
+4. Add lesson and topic-specific fallback/review data where appropriate.
+5. Add a map pin in `src/components/tb/QuestBoard.tsx` and verify camera edges.
+6. Test training, teaching, fallback assessment, review, rematch and progress.
+
+### Add or change a companion
+
+1. Update the registry and types in `src/data/characters.ts`.
+2. Add its sprite under `src/assets/characters/`.
+3. Update `Companion` rendering if the asset mapping changes.
+4. Keep the server-selected voice in the same registry.
+5. Extend `src/test/character-voices.test.ts` to prove browser overrides cannot
+   change the character voice.
+
+### Change learning progression
+
+1. Put the rule in a pure helper under `src/lib/`.
+2. Add or update unit tests first.
+3. Keep route components focused on rendering and transient interaction state.
+4. Verify saved sessions created by the current localStorage schema still load.
+
+### Change live voice
+
+1. Trace the complete browser → relay → gateway lifecycle before editing.
+2. Keep secrets, prompts and voice choice server-side.
+3. Test permission denial, missing microphone, user interruption, mute/unmute,
+   playback blocking, network loss, stop, route unmount and retry.
+4. Verify both the production Worker path and local Vite WebSocket path.
+
+## Coding conventions
+
+- Use strict TypeScript and existing `@/` imports.
+- Prefer pure functions for business rules and React state for presentation.
+- Reuse existing product components before adding near-duplicates.
+- Keep components narrowly responsible; do not move service logic into visual
+  components.
+- Validate external/untrusted data at server boundaries.
+- Keep comments focused on constraints and non-obvious reasoning.
+- Avoid unrelated formatting churn or broad rewrites.
+- Do not edit generated files or commit dependencies/build output.
+
+## Verification expectations
+
+Choose checks proportional to the change. A typical code change should run:
+
+```sh
+npm test
+npm run lint
+npm run build
+```
+
+Also verify manually when relevant:
+
+- `/` and `/map` at desktop and narrow mobile widths.
+- Keyboard map movement and Enter/Space activation.
+- Training checkpoint lock/unlock and completion behavior.
+- Attempt 1 → report → review → attempt 2 → progress.
+- Text-only teaching when live voice is unavailable.
+- Microphone permissions, input meter, mute, audio playback and cleanup.
+- No horizontal overflow or clipped controls in full-screen encounters/training.
+
+Add regression tests for changed pure logic or previously broken behavior.
+
+## Git and handoff
+
+- Do not force-push, rebase, amend, or squash commits that may already be on the
+  connected branch.
+- Pull/inspect remote changes before pushing when another contributor may have
+  updated the branch.
+- Keep commits focused and leave the branch buildable.
+- Never discard unrelated working-tree changes belonging to another teammate.
+- In a handoff, state what changed, which checks ran, which checks could not run,
+  and any remaining limitations or follow-up work.
