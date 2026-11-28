@@ -1,7 +1,7 @@
 # Fallacy Spotter: Final Build Plan
 
 > Team of 4 (Shayan, Amin, Ebrahim, Aamir), a 3-hour build. Three of us code with AI agents.
-> Last updated: 2026-11-28. Keep the checkboxes and the Decisions log up to date as you go.
+> Last updated: 2026-11-28. This is the shared overview. **Each person's tasks are in [`plans/`](plans/).**
 
 > **Guiding rule: change as little of the existing repo as possible.**
 > - Keep the same routes, files, types, components and session logic.
@@ -195,160 +195,28 @@ export interface RoundResult {
 
 ---
 
-## 6. Task split
+## 6. Team & timeline
 
-### Who does what
+Each person's role, files, tasks, hand-offs and "done when" criteria are in their own file:
 
-| Person | Role | Uses an AI coding agent? |
-|---|---|---|
-| **Shayan** | Platform & content files: removes Lovable artifacts, turns Aamir's content into the existing data files, merges everything | Yes |
-| **Amin** | Voice & evaluation: rewrites the insides of the Lovable AI files for ElevenLabs | Yes |
-| **Ebrahim** | Game flow: adapts the title screen, teach page and report page | Yes |
-| **Aamir** | Product, content & testing | No. He works in a shared sheet or doc, the ElevenLabs dashboard and a browser. |
+| Person | Role | Plan | AI coding agent? |
+|---|---|---|---|
+| **Shayan** | Platform & content files: removes Lovable artifacts, turns Aamir's sheet into data files, merges | [plans/shayan.md](plans/shayan.md) | Yes |
+| **Amin** | Voice & evaluation: rewrites the Lovable AI files for ElevenLabs | [plans/amin.md](plans/amin.md) | Yes |
+| **Ebrahim** | Game flow: title screen onboarding, teach page rounds, report | [plans/ebrahim.md](plans/ebrahim.md) | Yes |
+| **Aamir** | Product, content & testing: kickoff, timekeeping, content, prompt, QA, demo | [plans/aamir.md](plans/aamir.md) | No |
 
-> Feel free to swap Amin and Ebrahim. Aamir's role and Shayan's role are fixed: Aamir has no coding agent, and Shayan owns the repo and the Lovable link.
+> Feel free to swap Amin and Ebrahim. Aamir's role and Shayan's role are fixed.
 
-### Before anyone pushes
-- [ ] **Shayan:** disconnect the repo from Lovable in Lovable's project settings. While it's connected, every push to `main` syncs back into Lovable.
-- [ ] **Everyone:** never force-push or rewrite `main`. Work on short-lived branches and merge through PRs, which Shayan merges.
-- [ ] **Everyone:** use the same package manager (npm).
-
-### Rules for AI agents
-- An agent only edits its owner's files (listed below).
-- **Prefer editing existing files to creating new ones.** Don't rename routes, files or exported names.
-- Don't touch shared UI components (`src/components/tb/*`, `src/components/ui/*`) unless the task says so.
-
----
-
-#### Shayan: Platform & content files
-Owns: `package.json`, `vite.config.ts`, `src/server.ts`, `src/start.ts`, `src/routes/__root.tsx`, `README.md`, `.env.example`, `.lovable/`, and the content files `src/data/topics.ts`, `characters.ts`, `training.ts`, `lessons.ts`, `demo.ts`, `fallacies.ts` (new) and `statements.json` (new)
-
-- [ ] **0:00–0:20:** commit the §4 types: `fallacies.ts` types plus the small type additions. Do this as soon as the team agrees them.
-- [ ] **0:20–0:50: remove the Lovable artifacts** (§2 table).
-  - Delete `.lovable/` and `lovable-error-reporting.ts` (and its use in `__root.tsx`).
-  - Delete `live-vite-plugin.ts` and its line in `vite.config.ts`.
-  - Remove the `/api/live` branch in `server.ts` and the Lovable comments.
-  - Fix the `@Lovable` meta tag and the page title.
-  - Replace the Vite config package, timeboxed to 30 minutes; otherwise keep it.
-  - `npm run dev`, `npm test` and `npm run lint` must all pass, with voice turned off until Amin's work lands. **Merge at the 0:50 checkpoint.**
-- [ ] **0:50–1:50: turn Aamir's sheet into code.** Have the agent rewrite the content of the existing data files without changing their types:
-  - `topics.ts`: the 6 themes
-  - `characters.ts`: `ageBands`, personas and greetings
-  - `training.ts`: the fallacy guide steps
-  - `lessons.ts`: a short fallacy intro
-  - `demo.ts`: a scripted demo attempt (3 statements with sample answers) and the sample reports
-  - `fallacies.ts` and `statements.json`
-
-  Add a small test that every statement has a valid fallacy, theme, age band and `sourceUrl`. Re-run the conversion whenever Aamir adds rows.
-- [ ] Rewrite `README.md` (setup, env vars, scripts).
-- [ ] **1:50–3:00:** merge PRs, run the integration, and fix the bugs Aamir reports. Lead Challenge mode if there's time.
-
----
-
-#### Amin: Voice & evaluation (ElevenLabs)
-Owns: `src/lib/live-relay.server.ts`, `src/hooks/use-live-voice.ts`, `src/lib/assess.functions.ts`, `src/services/*`, `src/test/character-voices.test.ts`, `src/test/microphone.test.ts`, `docs/agent-config.md` (new)
-
-- [ ] **0:20–0:50:** create the ElevenLabs agents with Aamir. Aamir picks the voices and writes the wording; Amin does the technical settings.
-  - Create **one agent per character**, so each voice is fixed on the server.
-  - Set up dynamic variables: `statement`, `correct_fallacy`, `flaw`, `age_band`, `persona`.
-  - Set the first message to `{{statement}}`, followed by "Which fallacy do you spot, and why?"
-  - Turn on the end-call tool, and set a **max call duration** of about 90 s.
-  - **Do not** allow the browser to override the voice or prompt.
-- [ ] **0:50–1:50:**
-  - **`live-relay.server.ts`: keep the file and the idea, replace the insides.**
-    - The `getLiveConfig`-style logic still picks the character from the request and ignores any voice the browser sends.
-    - It looks up the statement by id and builds the dynamic variables.
-    - It calls ElevenLabs with `ELEVENLABS_API_KEY` for a signed URL or token, and exposes all this as a server function.
-    - Delete all the Lovable gateway and WebSocket relay code.
-  - **`use-live-voice.ts`: keep the hook's name, return shape and `microphoneErrorMessage`.**
-    - Replace the WebRTC and WebSocket code with `@elevenlabs/react` `useConversation`.
-    - Translate ElevenLabs messages into the event names the teach page already uses.
-    - Expose `conversationId`.
-  - **1:00:** paste Aamir's prompt into the agents.
-  - Update `character-voices.test.ts`: each character maps to its agent, and a browser-supplied voice is ignored.
-  - **Goal by 1:50:** one full round works by voice.
-- [ ] **1:50–2:30:**
-  - Configure post-call analysis: `named_fallacy` (string), `accuracy_pass` (boolean) and `clarity_pass` (boolean).
-  - **`assess.functions.ts`: keep the file, replace the insides.** It polls ElevenLabs for the analysis (timeout about 20 s) and returns a `RoundResult`.
-  - In `src/services`, add `assessRound` to the live and mock assessment services. Both fall back to Ebrahim's `keywordAssess`.
-- [ ] Save the final prompt and agent settings in `docs/agent-config.md`, so anyone can rebuild the agents.
-
----
-
-#### Ebrahim: Game flow
-Owns: `src/routes/index.tsx`, `src/routes/teach.$topic.tsx`, `src/routes/report.$topic.tsx`, `src/routes/learn.$topic.tsx`, `src/lib/session.ts`, `src/lib/session-context.tsx`, `src/test/session.test.ts`, `src/components/tb/Charts.tsx` (only to hide 2 bars)
-
-- [ ] **0:20–0:50:** onboarding on the **existing** title screen (`index.tsx`).
-  - Add an age band picker and a character picker (filtered by `ageBands`, reusing `Companion`).
-  - Change the text to match the new game.
-  - Keep **Press start** going to `/map`, and add a **Random** button that goes to `/teach/random`.
-  - Save the profile in `session-context.tsx`.
-- [ ] **0:50–1:50:**
-  - Add these pure helpers to `session.ts`, with tests in `session.test.ts`:
-    - `nextStatement(statements, seen, ageBand, theme)`
-    - `keywordAssess(statement, transcript)`. This is the demo-mode scorer and Amin's fallback, so **have it ready by 1:30.**
-    - `roundsToReport(rounds, fallacies)`
-  - **`teach.$topic.tsx`: keep the encounter screen as it is.**
-    - Use the onboarding character instead of `getCharacterForTopic` when one is set.
-    - Loop through 3 statements: show "Round x / 3", run a voice round, show a pass/fail banner and a **Next** button.
-    - Keep the typed-answer box and **Play next demo line** for demo mode.
-    - **Finish** keeps the flow it has today.
-  - Keep `getCharacterForTopic` as the fallback when no character has been chosen.
-- [ ] **1:50–2:30:**
-  - `report.$topic.tsx`: change the labels so they're about fallacies (for example "Fallacies spotted" and "Still to master"). Hide the depth and examples bars in `Charts.tsx`. Point the call-to-action button at the attempt-2 rematch instead of `/review`.
-  - `learn.$topic.tsx`: check that the fallacy guide shows correctly without animations. Use the Junior names for the Junior band.
-
----
-
-#### Aamir: Product, content & testing (no AI coding agent)
-Works in: a shared Google Sheet and Doc, the ElevenLabs dashboard (alongside Amin), a browser for testing, and GitHub Issues. Shayan's agent turns the sheet into the existing data files, so **Aamir never needs to touch the code.**
-
-- [ ] **0:00–0:20: run the kickoff.**
-  - Get the team to agree the §4 contracts, the **6 fallacies** and the **6 themes**.
-  - Make sure everyone has keys and repo access.
-  - **Keep time for the whole build:** call the 0:50, 1:50 and 2:30 checkpoints.
-- [ ] **0:20–0:50: create the content sheet.** Each tab matches an existing data file.
-  - `themes` → `topics.ts`: id, title, description, emoji, difficulty, minutes
-  - `characters` → `characters.ts`: id (`pip`, `bram`, `sylva` or `orion`), ageBands, personality, speech, greeting, rematchGreeting
-  - `fallacies` → `fallacies.ts`: id, name, juniorName, definition, aliases
-  - `guide` → `training.ts`: one row per fallacy with title, explanation, example, question, 3 choices, correct answer, feedback and hint
-  - `statements` → `statements.json`: id, theme, ageBand, fallacy, text, flaw, realBasis, sourceUrl
-
-  **Write the first 6 statements,** then tell Shayan to convert them. Pick a voice for each character in the ElevenLabs voice library, together with Amin.
-- [ ] **0:50–1:00: write the agent prompt** in the shared Doc, then hand it to Amin at 1:00. It covers:
-  - the character persona
-  - the "you are judging, not lecturing" rules
-  - the **accuracy rubric**: did they name the fallacy? Synonyms and junior names count.
-  - the **clarity rubric**: did they point at the faulty step and say why it doesn't follow?
-  - the exact wording for pass and fail feedback
-  - simpler language for the Junior band
-- [ ] **1:00–1:50: get the statements up to 24** (12 minimum). Fill the fallacy guide.
-  - Cover both age bands, all 6 themes (at least the 2 used in the demo) and all 6 fallacies.
-  - **Open every `sourceUrl` and check that the real fact is correct.**
-  - Junior statements use only child-appropriate settings: school, sport, games, animals.
-- [ ] **Write the test checklist** (`docs/test-checklist.md`, using GitHub's web editor) from §7, plus:
-  - Mic permission is blocked, then allowed.
-  - Muting and unmuting work.
-  - A wrong fallacy fails on accuracy.
-  - The right fallacy with no explanation fails on clarity.
-  - Junior wording appears.
-  - A themed stage only shows that theme.
-  - Random mode mixes themes.
-  - The rematch gives new statements.
-  - Demo mode works with no keys.
-  - The layout works on a phone-width screen.
-- [ ] **1:50 and 2:30: run the test checklist** in Chrome.
-  - File each bug as a GitHub Issue with steps to reproduce and an owner (Shayan, Amin or Ebrahim).
-  - Re-test fixes.
-  - **Approve the 2:30 code freeze.**
-- [ ] **2:00–2:30: write `docs/demo-script.md` and the pitch.**
-  - the exact demo path: age band, character, theme, which statements
-  - one pass and one fail on purpose
-  - the backup run in demo mode
-  - what's planned next (§8)
-- [ ] **2:30–3:00:** do the two full demo rehearsals, live and in demo mode. Aamir presents or drives.
-
----
+### Team rules
+- **Shayan disconnects the repo from Lovable before anyone pushes.** While it's connected, every push to `main` syncs back into Lovable.
+- **Never force-push or rewrite `main`.** Work on short-lived branches and merge through PRs, which Shayan merges.
+- **Everyone uses npm.**
+- **`AGENTS.md` is out of scope.** Nobody edits it as part of this plan.
+- **AI agents only edit their owner's files** (listed in each plan file).
+  - Prefer editing existing files to creating new ones.
+  - Don't rename routes, files or exported names.
+  - Don't touch shared UI components (`src/components/tb/*`, `src/components/ui/*`) unless the task says so.
 
 ### Timeline
 
