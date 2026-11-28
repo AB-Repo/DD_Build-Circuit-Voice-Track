@@ -1,0 +1,78 @@
+# Shayan: Platform (remove the Lovable build, config and files)
+
+> Part of [PLAN.md](../PLAN.md). Read the Goal and §2 first.
+> You use an AI coding agent. You own the repo, the Lovable link and merging.
+
+## Your role
+- Remove every Lovable piece that isn't AI: the build config, error reporting, files, text and packages.
+- Keep the app running at every merge.
+- Merge everyone's PRs.
+
+## Files you own
+Your AI agent should only edit these:
+
+- `package.json`, `vite.config.ts`, `live-vite-plugin.ts` (delete), `.env.example` (new)
+- `src/server.ts`, `src/start.ts`, `src/routes/__root.tsx`
+- `src/lib/lovable-error-reporting.ts` (delete)
+- `.lovable/` (delete), `README.md`
+
+Don't touch `AGENTS.md` or anyone else's files.
+
+## Tasks
+
+### 0:00–0:20: Before anyone pushes
+- [ ] Disconnect the repo from Lovable in Lovable's project settings.
+- [ ] Remind the team:
+  - never force-push or rewrite `main`
+  - use short-lived branches and PRs
+  - everyone uses npm
+- [ ] Run `npm install && npm run dev && npm test` on the current `main` so you know the starting point works.
+
+### 0:20–0:50: Remove the Lovable build, config and files
+- [ ] Delete `.lovable/`.
+- [ ] Delete `src/lib/lovable-error-reporting.ts` and its import and use in `__root.tsx`. Keep `console.error`.
+- [ ] Fix the `@Lovable` meta tag in `__root.tsx`.
+- [ ] Delete `live-vite-plugin.ts` and remove `liveVoiceDev()` from `vite.config.ts`.
+- [ ] Remove the `/api/live` branch in `src/server.ts`. Keep the rest of the SSR error handling.
+- [ ] Remove the Lovable comments in `src/server.ts`, `src/start.ts` and `vite.config.ts`.
+- [ ] Replace `@lovable.dev/vite-tanstack-config` with an explicit Vite config: TanStack Start (server entry `server`), `@vitejs/plugin-react`, `@tailwindcss/vite` and `vite-tsconfig-paths`, with Nitro set to a Node preset for `build`.
+  - **Timebox it to 30 minutes.** If it fights back, keep the package for now, since it works locally, and note this in the Decisions log.
+- [ ] Check that `npm run dev`, `npm test` and `npm run lint` pass.
+  - Voice will be off until Amin's work lands. That's expected, because it already needs a Lovable key.
+  - `character-voices.test.ts` belongs to Amin. Skip it with a TODO if it blocks you.
+- [ ] **0:50 checkpoint:** merge and tell everyone to rebase.
+
+### 0:50–1:50: Clean up
+- [ ] Add `.env.example` with the ElevenLabs variable names from [PLAN.md §3](../PLAN.md#3-target-stack).
+- [ ] Add `@elevenlabs/react` to `package.json` when Amin asks.
+- [ ] Remove `ai`, `@ai-sdk/openai`, `ws` and `@types/ws` once Amin's and Ebrahim's rewrites no longer import them.
+- [ ] Rewrite `README.md`:
+  - what TeachBack is
+  - setup (`npm install`, `.env.local`, `npm run dev`)
+  - scripts
+  - how demo mode works without keys
+- [ ] Optional: delete `bun.lock` if everyone is on npm.
+
+### 1:50–3:00: Integrate
+- [ ] Merge Amin's and Ebrahim's PRs. Run the full flow: map, learn, teach (voice), report, review, teach again, progress.
+- [ ] Fix the bugs Aamir files.
+- [ ] After the 2:30 freeze, do the final merge to `main`.
+
+## Hand-offs
+
+| You give | To | By |
+|---|---|---|
+| Lovable disconnected | Everyone | 0:20 |
+| Platform cleanup merged | Everyone | 0:50 |
+| `@elevenlabs/react` added | Amin | When asked |
+
+| You need | From | By |
+|---|---|---|
+| Voice rewrite PR | Amin | 1:50 |
+| Scoring rewrite PR | Ebrahim | 2:30 |
+| Bug issues | Aamir | 1:50 and 2:30 |
+
+## Done when
+- No Lovable files, packages, comments, meta tags or error reporting remain.
+- `npm install && npm run dev` works on a clean machine, and `npm test` and `npm run lint` pass.
+- The README describes how to run the app without Lovable.
