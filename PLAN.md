@@ -56,9 +56,9 @@ The app's two AI features, live voice and scoring, currently run through Lovable
 | `ai`, `@ai-sdk/openai`, `ws`, `@types/ws` packages | `package.json` | Remove once nothing imports them | Shayan |
 | `@lovable.dev/vite-tanstack-config` | `vite.config.ts` | Replace with an explicit Vite config, **timeboxed to 30 minutes**. If it fights back, keep it for now: it works locally. | Shayan |
 | Lovable error reporting | `src/lib/lovable-error-reporting.ts`, `__root.tsx` | Delete; `console.error` is enough | Shayan |
-| `.lovable/` folder | repo root | Delete | Shayan |
+| `.lovable/` folder (Lovable's own notes; nothing in the app reads it) | repo root | Delete, after copying the north-star goal and metric into `README.md` | Shayan |
 | Lovable text | `README.md`, the `@Lovable` meta tag in `__root.tsx`, comments in `start.ts`, `server.ts` and `vite.config.ts` | Rewrite or remove | Shayan |
-| Lovable GitHub sync | Lovable project settings | **Disconnect before anyone pushes** | Shayan |
+| Lovable GitHub sync | GitHub org settings | **None. Checked 2026-11-28:** no Lovable GitHub App or webhook on `AB-Repo`. The code was downloaded and uploaded by hand. Nothing to do. | — |
 
 **What stays unchanged:**
 - all the routes, pages and components
@@ -111,7 +111,6 @@ Nothing else in the code's interfaces changes. These two are needed because post
 | **Aamir** | Planning & testing: baseline test, regression checklist, voices and prompts review, test runs, the "Later" backlog | [plans/aamir.md](plans/aamir.md) | No |
 
 ### Team rules
-- **Shayan disconnects the repo from Lovable before anyone pushes.** While it's connected, every push to `main` syncs back into Lovable.
 - **Never force-push or rewrite `main`.** Work on short-lived branches and merge through PRs, which Shayan merges.
 - **Everyone uses npm.**
 - **AI agents only edit their owner's files** (listed in each plan file).
@@ -125,7 +124,7 @@ Nothing else in the code's interfaces changes. These two are needed because post
 
 | Time | Shayan | Amin | Ebrahim | Aamir |
 |---|---|---|---|---|
-| **0:00–0:20** | Disconnect Lovable; set up the branches | Check ElevenLabs access; share keys | Read `assess.functions.ts` and the `Report` type | **Kickoff**; start the baseline test of the current app |
+| **0:00–0:20** | Set up the branches; help Aamir run the app | Check ElevenLabs access; share keys | Read `assess.functions.ts` and the `Report` type | **Kickoff**; start the baseline test of the current app |
 | 0:20–0:50 | **Remove the Lovable build, config and files** | Create the 4 character agents | Configure the analysis fields on the agents (with Amin) | Finish the baseline; pick voices with Amin |
 | **0:50 checkpoint** | Merge platform cleanup; everyone rebases | | | Call the checkpoint |
 | 0:50–1:50 | README, `.env.example`, package cleanup | New insides for `live-relay.server.ts` and `use-live-voice.ts` | New insides for `assess.functions.ts`; mapping tests | Regression checklist; review the persona and scoring prompts |
@@ -173,3 +172,4 @@ Discuss these once the definition of done is met. Aamir keeps the backlog in [pl
 | 2026-11-28 | Fallacy Spotter, VEED, Parallel and Supabase moved to Later | Not part of removing Lovable |
 | 2026-11-28 | `AGENTS.md` is out of scope | A teammate maintains it separately |
 | 2026-11-28 | Roles: Shayan platform, Amin voice, Ebrahim scoring, Aamir planning and testing | Aamir has no AI coding agent |
+| 2026-11-28 | No Lovable link to disconnect | The `AB-Repo` org has no Lovable GitHub App and no webhooks; the code was uploaded by hand |

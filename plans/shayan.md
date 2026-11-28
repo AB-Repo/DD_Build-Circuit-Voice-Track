@@ -1,7 +1,7 @@
 # Shayan: Platform (remove the Lovable build, config and files)
 
 > Part of [PLAN.md](../PLAN.md). Read the Goal and §2 first.
-> You use an AI coding agent. You own the repo, the Lovable link and merging.
+> You use an AI coding agent. You own the repo and merging.
 
 ## Your role
 - Remove every Lovable piece that isn't AI: the build config, error reporting, files, text and packages.
@@ -21,7 +21,8 @@ Don't touch `AGENTS.md` or anyone else's files.
 ## Tasks
 
 ### 0:00–0:20: Before anyone pushes
-- [ ] Disconnect the repo from Lovable in Lovable's project settings.
+- [x] Check for a Lovable link. Done 2026-11-28: the `AB-Repo` org has no Lovable GitHub App and no webhooks, so there's nothing to disconnect.
+- [ ] Help Aamir run the app once, so he can do his baseline test before anything changes.
 - [ ] Remind the team:
   - never force-push or rewrite `main`
   - use short-lived branches and PRs
@@ -29,7 +30,7 @@ Don't touch `AGENTS.md` or anyone else's files.
 - [ ] Run `npm install && npm run dev && npm test` on the current `main` so you know the starting point works.
 
 ### 0:20–0:50: Remove the Lovable build, config and files
-- [ ] Delete `.lovable/`.
+- [ ] Delete `.lovable/`. It only holds Lovable's own notes, and nothing in the app reads it. First copy the north-star goal and metric from `.lovable/north-star/north-star.md` into `README.md`.
 - [ ] Delete `src/lib/lovable-error-reporting.ts` and its import and use in `__root.tsx`. Keep `console.error`.
 - [ ] Fix the `@Lovable` meta tag in `__root.tsx`.
 - [ ] Delete `live-vite-plugin.ts` and remove `liveVoiceDev()` from `vite.config.ts`.
@@ -62,7 +63,6 @@ Don't touch `AGENTS.md` or anyone else's files.
 
 | You give | To | By |
 |---|---|---|
-| Lovable disconnected | Everyone | 0:20 |
 | Platform cleanup merged | Everyone | 0:50 |
 | `@elevenlabs/react` added | Amin | When asked |
 
