@@ -82,7 +82,9 @@ Every statement is **hypothetical but built on a real situation**. The team chec
 | `live-vite-plugin.ts` and its line in `vite.config.ts` | Delete. The browser connects to ElevenLabs directly. |
 | `ai` and `@ai-sdk/openai` packages | Remove once nothing imports them |
 | `@lovable.dev/vite-tanstack-config` | Replace with an explicit Vite config, **timeboxed to 30 minutes**. If it fights back, keep it for now: it works locally, and we can swap it after the demo. |
-| Lovable text in `README.md`, the `AGENTS.md` Lovable block, the `@Lovable` meta tag, and the Lovable comments in `start.ts` and `server.ts` | Rewrite or remove |
+| Lovable text in `README.md`, the `@Lovable` meta tag, and the Lovable comments in `start.ts` and `server.ts` | Rewrite or remove |
+
+> **`AGENTS.md` is out of scope for this plan.** A teammate maintains it as the contributor guide. Nobody edits it as part of these tasks.
 
 ---
 
@@ -219,7 +221,7 @@ export interface RoundResult {
 ---
 
 #### Shayan: Platform & content files
-Owns: `package.json`, `vite.config.ts`, `src/server.ts`, `src/start.ts`, `src/routes/__root.tsx`, `README.md`, `AGENTS.md`, `.env.example`, `.lovable/`, and the content files `src/data/topics.ts`, `characters.ts`, `training.ts`, `lessons.ts`, `demo.ts`, `fallacies.ts` (new) and `statements.json` (new)
+Owns: `package.json`, `vite.config.ts`, `src/server.ts`, `src/start.ts`, `src/routes/__root.tsx`, `README.md`, `.env.example`, `.lovable/`, and the content files `src/data/topics.ts`, `characters.ts`, `training.ts`, `lessons.ts`, `demo.ts`, `fallacies.ts` (new) and `statements.json` (new)
 
 - [ ] **0:00–0:20:** commit the §4 types: `fallacies.ts` types plus the small type additions. Do this as soon as the team agrees them.
 - [ ] **0:20–0:50: remove the Lovable artifacts** (§2 table).
@@ -238,7 +240,7 @@ Owns: `package.json`, `vite.config.ts`, `src/server.ts`, `src/start.ts`, `src/ro
   - `fallacies.ts` and `statements.json`
 
   Add a small test that every statement has a valid fallacy, theme, age band and `sourceUrl`. Re-run the conversion whenever Aamir adds rows.
-- [ ] Rewrite `README.md` (setup, env vars, scripts) and replace the Lovable block in `AGENTS.md` with our own rules. Keep all our existing rules.
+- [ ] Rewrite `README.md` (setup, env vars, scripts).
 - [ ] **1:50–3:00:** merge PRs, run the integration, and fix the bugs Aamir reports. Lead Challenge mode if there's time.
 
 ---
@@ -355,7 +357,7 @@ Works in: a shared Google Sheet and Doc, the ElevenLabs dashboard (alongside Ami
 | **0:00–0:20** | Commit the §4 types; disconnect Lovable | Share keys; check ElevenLabs access | Read `teach.$topic.tsx` and `session.ts` | **Run the kickoff**: agree contracts, fallacies and themes |
 | 0:20–0:50 | **Remove Lovable artifacts** | Create the agents and their variables | Onboarding on the title screen | Content sheet + first 6 statements; pick voices with Amin |
 | **0:50 checkpoint** | Merge the de-Lovable branch; everyone rebases | | | Call the checkpoint |
-| 0:50–1:50 | Sheet → data files; README and AGENTS.md | New insides for `live-relay.server.ts` and `use-live-voice.ts`; add the prompt at 1:00 | `session.ts` helpers (`keywordAssess` by 1:30); teach page round loop | Prompt to Amin at 1:00; statements up to 24, sources checked; test checklist |
+| 0:50–1:50 | Sheet → data files; README | New insides for `live-relay.server.ts` and `use-live-voice.ts`; add the prompt at 1:00 | `session.ts` helpers (`keywordAssess` by 1:30); teach page round loop | Prompt to Amin at 1:00; statements up to 24, sources checked; test checklist |
 | **1:50 checkpoint** | One voice round works end to end; demo mode works | | | **Test run #1**, file issues |
 | 1:50–2:30 | Merge, integrate, fix bugs | Post-call analysis in `assess.functions.ts` + fallback | Report labels, learn page check, junior names | Demo script and pitch; re-test fixes |
 | **2:30 code freeze** | | | | **Test run #2**, approve the freeze |
